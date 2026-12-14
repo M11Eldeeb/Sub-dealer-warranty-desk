@@ -11,7 +11,7 @@ import { ChevronLeft, Search, Loader2, Send, PackageCheck, CheckCircle2 } from "
 const ELIGIBLE = ["closed", "rejected"];
 const SUPPLIED = "Supplied to Sub-Dealer";
 // A rejected claim only owes the parts that were supplied and that the sub-dealer marked as arrived.
-const owed = (claim) => (claim.status === "rejected" ? (claim.parts_received_at ? claim.claim_parts.filter((p) => p.status === SUPPLIED || p.defected_arrived_at) : []) : claim.claim_parts);
+const owed = (claim) => (claim.status === "rejected" ? (claim.parts_received_at ? claim.claim_parts.filter((p) => p.status === SUPPLIED || p.defected_arrived_at) : []) : claim.claim_parts.filter((p) => p.status !== "Cancelled"));
 
 export default function NewDefectReturnPage() {
   usePageTitle("New defected parts return");

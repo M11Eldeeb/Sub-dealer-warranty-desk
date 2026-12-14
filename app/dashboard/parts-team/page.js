@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { LoadingShell, Header, Tabs, ClaimGrid, ClaimCard, fmt, PART_STATUS, PART_STATUS_OPTIONS, SUPPLYING_LOCATIONS } from "@/components/ui";
+import ConfirmPartReturn from "@/components/ConfirmPartReturn";
 import SupplyFilesPanel, { EMPTY_SUPPLY_FILES, supplyNeeds, uploadSupplyFiles } from "@/components/SupplyFilesPanel";
 import ClaimsToolbar, { DEFAULT_FILTER_STATE, applyPartsFilterSort } from "@/components/ClaimsToolbar";
 import { Search, AlertCircle, ExternalLink } from "lucide-react";
@@ -402,12 +403,17 @@ export default function PartsTeamDashboard() {
 
                 <div className="text-[0.6875rem] text-[#6E6E6E] mt-2">Added {fmt(p.created_at)}</div>
 
-                {p.status === "Parts Return" && returnRequestsForPart.map((r) => (
-                  <div key={r.id} className="mt-2 text-xs bg-[#FDEBE0] text-[#C4551B] border border-[#F2C9A8] rounded p-2">
-                    <span className="font-bold">Return requested ({r.qty || 1} of {p.qty}): </span>
-                    {r.reason}
+                {(p.status === "Parts Return" || returnRequestsForPart.some((r) => !r.resolved)) && (
+                  <div className="mt-2 text-xs bg-[#FDEBE0] text-[#C4551B] border border-[#F2C9A8] rounded p-2 space-y-1.5">
+                    {returnRequestsForPart.filter((r) => !r.resolved).map((r) => (
+                      <div key={r.id}>
+                        <span className="font-bold">Return requested ({r.qty || 1} of {p.qty}): </span>
+                        {r.reason}
+                      </div>
+                    ))}
+                    <ConfirmPartReturn partId={p.id} onDone={() => load(false)} onError={setRowError} />
                   </div>
-                ))}
+                )}
               </div>
               </ClaimCard>
               );

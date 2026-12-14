@@ -55,7 +55,7 @@ async function menuActions(admin, role, branchId, canUse) {
     ]);
     const held = new Set((reserved.data || []).filter((i) => i.defect_returns?.status === "submitted").map((i) => i.part_id));
     // closed claims that still have a defective part here which is not on its way to the dealer
-    const defects = (closed.data || []).filter((c) => (c.claim_parts || []).some((p) => (c.status === "closed" || (c.parts_received_at && p.status === "Supplied to Sub-Dealer")) && !p.defected_arrived_at && !held.has(p.id))).length;
+    const defects = (closed.data || []).filter((c) => (c.claim_parts || []).some((p) => p.status !== "Cancelled" && (c.status === "closed" || (c.parts_received_at && p.status === "Supplied to Sub-Dealer")) && !p.defected_arrived_at && !held.has(p.id))).length;
     return { claims, free, defects };
   }
 

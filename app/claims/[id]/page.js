@@ -5,6 +5,7 @@ import { useRouter, useParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Header, defectedSummary, StatusTag, STATUS, fmt, PART_STATUS, PART_STATUS_OPTIONS, SUPPLYING_LOCATIONS, combinedWorkOrder, isAgeing, AgeingBadge, ReturnedDaysBadge, daysSinceReturned } from "@/components/ui";
 import { uploadEvidence, removeAttachment, attachmentUrl, syncClaimFolder } from "@/lib/evidence-upload";
+import ConfirmPartReturn from "@/components/ConfirmPartReturn";
 import SupplyFilesPanel, { EMPTY_SUPPLY_FILES, supplyNeeds, uploadSupplyFiles } from "@/components/SupplyFilesPanel";
 import DownloadAttachmentsButton from "@/components/DownloadAttachmentsButton";
 import DialogFocus from "@/components/DialogFocus";
@@ -613,21 +614,6 @@ export default function ClaimDetailPage() {
     }
   };
 
-  const resolveReturnRequest = async (request) => {
-    const { error } = await supabase.from("part_return_requests").update({ resolved: true }).eq("id", request.id);
-    if (error) {
-      setPartsError(error.message);
-      return;
-    }
-    setPartsError("");
-    const part = parts.find((p) => p.id === request.claim_part_id);
-    await addLog(claim.status, claim.status, `Return resolved for part '${part?.name || ""}'.`);
-    if (claim.status === "parts_return") {
-      await checkAndRevertReturn();
-    }
-    load();
-  };
-
   const handlePartStatusChange = async (part, status) => {
     const { error } = await supabase.from("claim_parts").update({ status }).eq("id", part.id);
     if (error) {
@@ -860,7 +846,7 @@ export default function ClaimDetailPage() {
     if (actionLoading) return;
     setActionLoading("defectedPartArrived");
     try {
-      await supabase.from("claim_parts").update({ defected_arrived_at: new Date().toISOString() }).eq("claim_id", claim.id).is("defected_arrived_at", null);
+      await supabase.from("claim_parts").update({ defected_arrived_at: new Date().toISOString() }).eq("claim_id", claim.id).neq("status", "Cancelled").is("defected_arrived_at", null);
       await supabase.from("claims").update({ defected_part_arrived: true }).eq("id", claim.id);
       await addLog(claim.status, claim.status, "Defected part marked as arrived.");
       await load();
@@ -1180,7 +1166,8 @@ export default function ClaimDetailPage() {
               </div>
               <div className="space-y-1.5">
                 {parts.map((p) => {
-                  const partStatus = PART_STATUS[p.status] || PART_STATUS["Waiting Action"];
+                  // a part that was sent back and received is kept as a cancelled line, shown as "Returned"
+                  const partStatus = p.status === "Cancelled" && p.return_received_at ? { ...PART_STATUS["Parts Return"], label: "Returned" } : PART_STATUS[p.status] || PART_STATUS["Waiting Action"];
                   const returnRequestsForPart = returnRequests.filter((r) => r.claim_part_id === p.id);
                   return (
                     <div key={p.id} className="text-sm bg-white border border-[#E0E0E0] rounded px-3 py-2">
@@ -1193,7 +1180,7 @@ export default function ClaimDetailPage() {
                           {p.tracking_number && <span className="text-[#6E6E6E] font-mono text-xs ml-2">· #{p.tracking_number}</span>}
                           {p.eta && <span className="text-[#6E6E6E] font-mono text-xs ml-2">· ETA {p.eta}</span>}
                         </div>
-                        {(p.defected_arrived_at || claim.defected_part_arrived) && <span className="text-[0.6875rem] font-bold text-[#5B4FB0] mr-2">Defective part returned</span>}
+                        {p.status !== "Cancelled" && (p.defected_arrived_at || claim.defected_part_arrived) && <span className="text-[0.6875rem] font-bold text-[#5B4FB0] mr-2">Defective part returned</span>}
                         <span className="text-xs font-bold flex items-center gap-1" style={{ color: partStatus.color }}>
                           <partStatus.icon size={13} /> {partStatus.label}
                         </span>
@@ -1212,24 +1199,20 @@ export default function ClaimDetailPage() {
                           )}
                         </div>
                       )}
-                      {returnRequestsForPart
-                        .filter((r) => !r.resolved)
-                        .map((r) => (
-                          <div key={r.id} className="mt-1.5 text-xs bg-[#FDEBE0] text-[#C4551B] border border-[#F2C9A8] rounded p-2 flex items-center justify-between gap-2">
-                            <div>
-                              <span className="font-bold">Return requested ({r.qty || 1} of {p.qty}): </span>
-                              {r.reason}
-                            </div>
-                            {(role === "dealer" || role === "parts_team" || role === "admin") && (
-                              <button
-                                onClick={() => resolveReturnRequest(r)}
-                                className="shrink-0 px-2 py-1 rounded font-bold text-[0.6875rem] bg-white border border-[#C4551B] text-[#C4551B] hover:bg-[#FDEBE0]"
-                              >
-                                Mark Resolved
-                              </button>
-                            )}
+                      {(p.status === "Parts Return" || returnRequestsForPart.some((r) => !r.resolved)) && (
+                        <div className="mt-1.5 text-xs bg-[#FDEBE0] text-[#C4551B] border border-[#F2C9A8] rounded p-2 flex items-center justify-between gap-2 flex-wrap">
+                          <div className="space-y-0.5">
+                            {returnRequestsForPart.filter((r) => !r.resolved).map((r) => (
+                              <div key={r.id}>
+                                <span className="font-bold">Return requested ({r.qty || 1} of {p.qty}): </span>
+                                {r.reason}
+                              </div>
+                            ))}
+                            {!returnRequestsForPart.some((r) => !r.resolved) && <div className="font-bold">This part is to be returned.</div>}
                           </div>
-                        ))}
+                          {(role === "dealer" || role === "parts_team" || role === "admin") && <ConfirmPartReturn partId={p.id} onDone={load} onError={setPartsError} />}
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -1239,7 +1222,7 @@ export default function ClaimDetailPage() {
         </div>
 
         <div className="mt-5">
-          {role === "sub_dealer" &&
+          {["sub_dealer", "dealer", "admin"].includes(role) &&
             !["closed", "rejected"].includes(claim.status) &&
             parts.some((p) => p.status === "Supplied to Sub-Dealer") &&
             (!showReturnPartBox ? (
@@ -1886,7 +1869,7 @@ export default function ClaimDetailPage() {
 
           {role === "sub_dealer" && claim.status === "parts_return" && (
             <div className="bg-[#FDEBE0] border border-[#F2C9A8] rounded-lg p-4 text-sm text-[#C4551B] flex items-center gap-2">
-              <RotateCcw size={15} /> Return in progress — waiting on the dealer/parts team to resolve the returned part(s) above.
+              <RotateCcw size={15} /> Return in progress — send the part(s) above back. The dealer or parts team confirms when they arrive.
             </div>
           )}
 

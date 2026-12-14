@@ -7,7 +7,7 @@ import { Download, Loader2, ChevronDown } from "lucide-react";
 // (the same rule as the "New return request" page).
 const ELIGIBLE = ["closed", "rejected"];
 const SUPPLIED = "Supplied to Sub-Dealer";
-const owed = (claim) => (claim.status === "rejected" ? (claim.parts_received_at ? claim.claim_parts.filter((p) => p.status === SUPPLIED || p.defected_arrived_at) : []) : claim.claim_parts);
+const owed = (claim) => (claim.status === "rejected" ? (claim.parts_received_at ? claim.claim_parts.filter((p) => p.status === SUPPLIED || p.defected_arrived_at) : []) : claim.claim_parts.filter((p) => p.status !== "Cancelled"));
 
 const CHOICES = [
   { key: "all", label: "All parts", hint: "Every defective part, returned or not", file: "all" },
