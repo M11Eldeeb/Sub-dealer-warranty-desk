@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { LoadingShell, Header, Tabs } from "@/components/ui";
 import { ResponsiveRows, Chip } from "@/components/defect-returns";
 import { ColumnChart, HBars, Ring, CountUp, monthLabel } from "@/components/charts";
-import { REPLACED_SELECT, replacedRows, replacedStats, monthKey, sinceMonth } from "@/lib/replaced-parts";
+import { REPLACED_SELECT, replacedRows, replacedStats, pieces, monthKey, sinceMonth } from "@/lib/replaced-parts";
 import { Search, Cog, Undo2, Warehouse, Wrench, PackageOpen } from "lucide-react";
 
 const PERIODS = [
@@ -270,9 +270,9 @@ export default function ReplacedPartsPage() {
               onChange={(key) => { setTab(key); setShown(PAGE); }}
               layoutId="parts-tab-pill"
               tabs={[
-                { key: "all", label: "All parts", count: scoped.length },
-                { key: "returned", label: "Returned to dealer", count: scoped.filter((r) => r.returned).length },
-                { key: "held", label: "With sub-dealer", count: scoped.filter((r) => !r.returned).length },
+                { key: "all", label: "All parts", count: pieces(scoped) },
+                { key: "returned", label: "Returned to dealer", count: pieces(scoped.filter((r) => r.returned)) },
+                { key: "held", label: "With sub-dealer", count: pieces(scoped.filter((r) => !r.returned)) },
               ]}
             />
             <div className="relative w-full sm:w-auto">
