@@ -6,7 +6,6 @@ import { usePageTitle } from "@/lib/use-page-title";
 import { createClient } from "@/lib/supabase/client";
 import { LoadingShell, Header, Tabs, ClaimGrid, ClaimCard, fmt } from "@/components/ui";
 import { DrStatusTag, ScrapChip, scrapSummary } from "@/components/defect-returns";
-import ExportDefectedPartsButton from "@/components/ExportDefectedPartsButton";
 import { Plus, Search, PackageOpen, Package } from "lucide-react";
 
 export default function DefectReturnsListPage() {
@@ -79,7 +78,6 @@ export default function DefectReturnsListPage() {
             </p>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
-            <ExportDefectedPartsButton />
             {isSub && (
               <Link href="/defect-returns/new" className="flex items-center gap-1.5 px-4 py-2 rounded-lg font-bold text-xs text-white bg-gradient-to-r from-[#FF2447] to-[#C4001F] hover:opacity-95 transition-opacity">
                 <Plus size={14} /> New return request

@@ -6,6 +6,7 @@ import { usePageTitle } from "@/lib/use-page-title";
 import { createClient } from "@/lib/supabase/client";
 import { LoadingShell, Header, Tabs } from "@/components/ui";
 import { ResponsiveRows, Chip } from "@/components/defect-returns";
+import ExportDefectedPartsButton from "@/components/ExportDefectedPartsButton";
 import { ColumnChart, HBars, Ring, CountUp, monthLabel } from "@/components/charts";
 import { REPLACED_SELECT, replacedRows, replacedStats, pieces, monthKey, sinceMonth } from "@/lib/replaced-parts";
 import { Search, Cog, Undo2, Warehouse, Wrench, PackageOpen } from "lucide-react";
@@ -186,8 +187,15 @@ export default function ReplacedPartsPage() {
     <div className="min-h-screen bg-[#F4F4F4]">
       <Header profile={profile} onSignOut={signOut} />
       <div role="main" className="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-6 page-in">
-        <h1 className="text-xl font-bold text-[#111111] mb-1">Parts</h1>
-        <p className="text-sm text-[#6E6E6E] mb-4">Every part replaced on warranty claims, and whether the old part is back at the dealer or still at the sub-dealer.</p>
+        <div className="flex items-start justify-between gap-3 mb-4">
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold text-[#111111] mb-1">Parts</h1>
+            <p className="text-sm text-[#6E6E6E]">Every part replaced on warranty claims, and whether the old part is back at the dealer or still at the sub-dealer.</p>
+          </div>
+          <div className="shrink-0">
+            <ExportDefectedPartsButton />
+          </div>
+        </div>
 
         <div className="flex items-center gap-2 flex-wrap mb-4">
           <div role="radiogroup" aria-label="Period" className="flex gap-1.5 flex-wrap">
