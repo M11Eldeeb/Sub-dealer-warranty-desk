@@ -6,6 +6,7 @@ import { usePageTitle } from "@/lib/use-page-title";
 import { createClient } from "@/lib/supabase/client";
 import { LoadingShell, Header, fmt } from "@/components/ui";
 import { DrStatusTag, DecisionChip, ResponsiveRows, Chip, SCRAP, ScrapChip, scrapReason, scrapSummary } from "@/components/defect-returns";
+import AddReturnParts from "@/components/AddReturnParts";
 import { ChevronLeft, Check, XCircle, RotateCcw, Loader2, Ban, CheckCheck, AlertCircle, Lock, Search, MessageSquare, Send } from "lucide-react";
 
 export default function DefectReturnDetailPage() {
@@ -292,6 +293,17 @@ export default function DefectReturnDetailPage() {
             </div>
           )}
         </section>
+
+        {canReview && (
+          <AddReturnParts
+            ret={ret}
+            onAdded={async (count) => {
+              await load();
+              setQuery("");
+              setMessage({ ok: true, text: `${count} part${count === 1 ? "" : "s"} added. Check ${count === 1 ? "it" : "them"} below.` });
+            }}
+          />
+        )}
 
         <div className="relative w-full sm:w-80">
           <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#6E6E6E]" />
