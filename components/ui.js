@@ -11,7 +11,7 @@ import { useLook } from "@/lib/look";
 import { homeHref } from "@/lib/home-href";
 import { STATUS } from "@/lib/status-meta";
 import { motion, AnimatePresence } from "framer-motion";
-import { Clock, RefreshCw, AlertTriangle, XCircle, CheckCircle2, RotateCcw, Menu, X, Users, Settings, LogOut, BadgeCheck, ClipboardList, Sun, Moon, Monitor, PackageOpen, Wallet, Receipt, FileText } from "lucide-react";
+import { Clock, RefreshCw, AlertTriangle, XCircle, CheckCircle2, RotateCcw, Menu, X, Users, Settings, LogOut, BadgeCheck, ClipboardList, Sun, Moon, Monitor, PackageOpen, Wallet, Receipt, FileText, Cog } from "lucide-react";
 
 export const PART_STATUS = {
   "Waiting Action": { label: "Waiting Action", color: "#8A8F98", icon: Clock },
@@ -284,6 +284,11 @@ export function HeaderMenu({ profile, onSignOut, rail = false }) {
               <Link href={profile?.role === "sub_dealer" ? "/dashboard/sub-dealer" : "/dashboard/dealer"} onClick={() => setOpen(false)} className={item}>
                 <ClipboardList size={16} className="text-[#6E6E6E]" /> Warranty Claims
                 <ActionDot show={actions.claims > 0} />
+              </Link>
+            )}
+            {!rail && (staff || viewer || profile?.role === "sub_dealer") && (
+              <Link href="/dashboard/parts" onClick={() => setOpen(false)} className={item}>
+                <Cog size={16} className="text-[#6E6E6E]" /> Parts
               </Link>
             )}
             {!rail && (staff || viewer || profile?.role === "sub_dealer") && (

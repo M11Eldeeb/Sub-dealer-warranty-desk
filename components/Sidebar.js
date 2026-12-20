@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
-import { LayoutDashboard, ClipboardList, PackageOpen, BadgeCheck, Receipt, Wallet, Users, Settings, Package, Stethoscope } from "lucide-react";
+import { LayoutDashboard, ClipboardList, PackageOpen, BadgeCheck, Receipt, Wallet, Users, Settings, Package, Stethoscope, Cog } from "lucide-react";
 import { useFreeService } from "@/lib/use-free-service";
 import RevenueDialog from "@/components/RevenueDialog";
 import { homeHref } from "@/lib/home-href";
@@ -38,6 +38,7 @@ export default function Sidebar({ profile, menu }) {
     top.push({ key: "tech", href: "/dashboard/technical-team", label: "Technical review", Icon: Stethoscope, active: on("/dashboard/technical-team", "/claims") });
   }
   if (staff || viewer || role === "sub_dealer") {
+    top.push({ key: "replaced", href: "/dashboard/parts", label: "Parts", Icon: Cog, active: path === "/dashboard/parts" });
     top.push({ key: "defects", href: "/dashboard/defect-returns", label: "Defected parts", Icon: PackageOpen, active: on("/dashboard/defect-returns", "/defect-returns"), dot: actions.defects > 0 });
   }
   if ((staff || viewer || role === "sub_dealer") && freeService?.canUse) {
