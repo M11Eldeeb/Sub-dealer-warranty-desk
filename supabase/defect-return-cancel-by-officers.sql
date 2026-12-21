@@ -1,0 +1,2 @@
+-- Applied as migration "defect_return_cancel_by_officers": the warranty officers (dealer, admin) can cancel a defected parts return
+-- that nobody has started checking, like the sub-dealer can. A comment tells the sub-dealer why. See the live function for the body.

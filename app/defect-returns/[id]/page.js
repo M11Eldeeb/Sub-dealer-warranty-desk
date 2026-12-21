@@ -105,7 +105,7 @@ export default function DefectReturnDetailPage() {
   const pending = items.filter((i) => i.decision === "pending").length;
   const claimCount = new Set(items.map((i) => i.claim_id)).size;
   const canReview = isOfficer && ret.status !== "cancelled";
-  const canCancel = isSub && ret.status === "submitted" && pending === items.length;
+  const canCancel = (isSub || isOfficer) && ret.status === "submitted" && pending === items.length;
 
   const q = query.trim().toLowerCase();
   const shown = q
@@ -377,14 +377,14 @@ export default function DefectReturnDetailPage() {
           <section className="bg-white border border-[#E0E0E0] rounded-lg p-4 sm:p-5">
             {!confirmCancel ? (
               <div className="flex items-center justify-between gap-3 flex-wrap">
-                <p className="text-sm text-[#4D4D4D]">Sent by mistake? You can cancel it until the officers start checking.</p>
+                <p className="text-sm text-[#4D4D4D]">{isSub ? "Sent by mistake? You can cancel it until the officers start checking." : "Nothing is checked yet. You can cancel this request: the parts go back to the sub-dealer's list."}</p>
                 <button onClick={() => setConfirmCancel(true)} className="flex items-center gap-1.5 px-3 py-2 rounded-md border border-[#F2C9C5] text-xs font-bold text-[#B23A32] hover:bg-[#FAE4E2] transition-colors">
                   <Ban size={13} /> Cancel request
                 </button>
               </div>
             ) : (
               <div className="note-in space-y-3">
-                <p className="text-sm text-[#262626]">Cancel this return request? The parts go back to your list and you can send them in a new request.</p>
+                <p className="text-sm text-[#262626]">{isSub ? "Cancel this return request? The parts go back to your list and you can send them in a new request." : "Cancel this return request? The parts go back to the sub-dealer's list, and a comment tells them it was cancelled."}</p>
                 <div className="flex gap-2 flex-wrap">
                   <button onClick={cancel} disabled={!!busy} className="flex items-center gap-2 px-4 py-2.5 rounded bg-[#B23A32] hover:opacity-90 text-white text-xs font-bold disabled:opacity-50">
                     {busy === "cancel" ? <Loader2 size={13} className="animate-spin" /> : <Ban size={13} />} Yes, cancel it
