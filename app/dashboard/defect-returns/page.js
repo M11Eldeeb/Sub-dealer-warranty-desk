@@ -123,7 +123,7 @@ export default function DefectReturnsListPage() {
                         <div className="font-bold text-[#111111] mt-0.5 group-hover:text-[#E4002B] transition-colors">
                           {items.length} part{items.length === 1 ? "" : "s"} from {claims} claim{claims === 1 ? "" : "s"}
                         </div>
-                        <div className="text-sm text-[#4D4D4D] mt-0.5">{r.status === "cancelled" ? "Cancelled by the sub-dealer" : `${arrived} arrived · ${checked} of ${items.length} checked`}</div>
+                        <div className="text-sm text-[#4D4D4D] mt-0.5">{r.status === "cancelled" ? "Cancelled" : `${arrived} arrived · ${checked} of ${items.length} checked`}</div>
                       </div>
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <ScrapChip info={scrap[r.id]} />

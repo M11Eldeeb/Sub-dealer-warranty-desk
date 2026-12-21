@@ -273,7 +273,7 @@ export default function DefectReturnDetailPage() {
               {arrived} of {items.length} arrived to dealer
             </div>
             <div className="text-[#6E6E6E]">
-              {ret.status === "cancelled" ? "Cancelled by the sub-dealer" : `${pending} not checked yet${notReceived ? ` · ${notReceived} not received` : ""}`}
+              {ret.status === "cancelled" ? "Cancelled" : `${pending} not checked yet${notReceived ? ` · ${notReceived} not received` : ""}`}
             </div>
           </div>
           <div className="mt-2 h-2 rounded-full bg-[#E0E0E0] overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={arrived} aria-label="Parts arrived">
