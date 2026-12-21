@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePageTitle } from "@/lib/use-page-title";
 import { createClient } from "@/lib/supabase/client";
 import { LoadingShell, Header, Tabs } from "@/components/ui";
-import { ResponsiveRows, Chip } from "@/components/defect-returns";
+import { ResponsiveRows, Chip, SCRAP, scrapReason } from "@/components/defect-returns";
 import ExportDefectedPartsButton from "@/components/ExportDefectedPartsButton";
 import { ColumnChart, HBars, Ring, CountUp, monthLabel } from "@/components/charts";
 import { REPLACED_SELECT, replacedRows, replacedStats, pieces, monthKey, sinceMonth } from "@/lib/replaced-parts";
@@ -20,6 +20,25 @@ const PERIODS = [
 ];
 const PAGE = 50;
 const day = (iso) => new Date(iso).toLocaleDateString("en-GB", { timeZone: "Asia/Riyadh", day: "numeric", month: "short", year: "numeric" });
+const dateText = (iso) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");
+
+/** The day the claim's parts can be scrapped (the self-audit rule: Verification Date + 90 days), and where it stands. */
+function ScrapCell({ info, loading }) {
+  if (loading) return <span className="skeleton inline-block h-4 w-20 rounded" role="status" aria-label="Reading the scrap dates" />;
+  if (!info) return <span className="text-xs text-[#6E6E6E]">—</span>;
+  const ok = info.status === "can_scrap" || info.status === "already_scrapped";
+  return (
+    <div className="flex flex-col gap-1 sm:items-start items-end">
+      {info.eligible_on && <span className="text-xs font-semibold whitespace-nowrap">{dateText(info.eligible_on)}</span>}
+      {ok ? (
+        <Chip spec={{ ...SCRAP.yes, label: info.status === "already_scrapped" ? "Already scrapped" : SCRAP.yes.label }} />
+      ) : (
+        <span className="text-[0.6875rem] text-[#6E6E6E] max-w-[14rem] sm:text-left text-right">{info.status === "not_yet" ? `Verified ${dateText(info.verification_date)}` : scrapReason(info)}</span>
+      )}
+    </div>
+  );
+}
+
 const STATE_CHIP = {
   "Returned to dealer": { color: "#2E7D46", bg: "#E5F3E8" },
   "Sent, waiting for the check": { color: "#5B4FB0", bg: "#EAE7FA" },
@@ -79,7 +98,19 @@ export default function ReplacedPartsPage() {
   const [tab, setTab] = useState("all");
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(PAGE);
+  const [scrap, setScrap] = useState(undefined); // undefined = reading, null = could not be read, otherwise { claimId: answer }
   const list = useRef(null);
+
+  // the scrap dates come from the self-audit system, so they fill in after the list is already showing
+  const loadScrap = async (ids) => {
+    try {
+      const res = await fetch("/api/parts/scrap-status", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids }), cache: "no-store" });
+      if (!res.ok) throw new Error();
+      setScrap((await res.json()).claims || {});
+    } catch {
+      setScrap(null);
+    }
+  };
 
   useEffect(() => {
     (async () => {
@@ -95,7 +126,9 @@ export default function ReplacedPartsPage() {
           readAll(() => supabase.from("claims").select(REPLACED_SELECT).eq("kind", "claim").order("created_at", { ascending: false })),
           readAll(() => supabase.from("defect_return_items").select("id, part_id, return_id, decision, defect_returns(return_number, status, created_at)").order("id")),
         ]);
-        setAll(replacedRows(claims, items));
+        const rows = replacedRows(claims, items);
+        setAll(rows);
+        if (["dealer", "admin", "manager"].includes(prof.role)) loadScrap([...new Set(rows.map((r) => r.claimId))]);
       } catch (e) {
         setError(e.message || "The parts could not be read.");
         setAll([]);
@@ -130,6 +163,7 @@ export default function ReplacedPartsPage() {
     list.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
+  const showScrap = ["dealer", "admin", "manager"].includes(profile.role);
   const columns = [
     {
       key: "part",
@@ -180,6 +214,7 @@ export default function ReplacedPartsPage() {
         </div>
       ),
     },
+    ...(showScrap ? [{ key: "scrap", label: "Scrap date", render: (r) => <ScrapCell loading={scrap === undefined} info={scrap?.[r.claimId]} /> }] : []),
   ];
   const pill = (active) => `px-3 py-1.5 rounded-full text-xs font-bold transition-colors ${active ? "bg-[#111111] text-white" : "bg-white border border-[#E0E0E0] text-[#4D4D4D] hover:border-[#111111]"}`;
 

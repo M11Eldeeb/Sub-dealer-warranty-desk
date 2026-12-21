@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { getScrapStatus, summarizeReturn } from "@/lib/self-audit-scrap";
+import { getScrapForClaims, summarizeReturn } from "@/lib/self-audit-scrap";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -34,23 +33,7 @@ export async function GET(request) {
   const claims = new Map();
   for (const r of returns || []) for (const i of r.defect_return_items || []) if (i.claims) claims.set(i.claims.id, i.claims);
 
-  // The batch can hold several claims on one work order and VIN (a "-1" or "-2" only says so, not which claim is which).
-  // The claim's part numbers are the data that tells them apart.
-  const partNos = {};
-  if (claims.size) {
-    const { data: parts } = await createAdminClient().from("claim_parts").select("claim_id, part_number").in("claim_id", [...claims.keys()]);
-    for (const p of parts || []) if (p.part_number?.trim()) (partNos[p.claim_id] ||= []).push(p.part_number.trim());
-  }
-
-  const items = [...claims.values()].map((c) => ({
-    key: c.id,
-    work_order_no: c.dealer_work_order_number || "",
-    vin: c.vin || "",
-    gws_claim_id: c.gws_claim_id || "", // names the batch claim exactly; without it the match is VIN + work order + parts
-    part_nos: partNos[c.id] || [],
-  }));
-
-  const { byKey, error: linkError } = await getScrapStatus(items);
+  const { byKey, error: linkError } = await getScrapForClaims([...claims.values()]);
   if (linkError) return NextResponse.json({ error: linkError }, { status: 502 });
 
   const out = {};
